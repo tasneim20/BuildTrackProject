@@ -6,33 +6,62 @@ import {
   inject,
   signal,
 } from '@angular/core';
+import { AuthService } from '../../../../core/auth/auth.service';
+import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 
-import { ProjectService } from '../../../../core/projects/project.service';
-import { Project, ProjectStatus } from '../../../../core/projects/project.models';
+import { Project, ProjectStatus, ProjectImage } from '../../../../core/projects/project.models';
+
+import { ProjectService, CreateProjectRequest } from '../../../../core/projects/project.service';
 
 type ProjectFilter = 'ALL' | ProjectStatus;
 
 @Component({
   selector: 'app-projects-list',
   standalone: true,
+  imports: [ReactiveFormsModule],
   templateUrl: './projects-list.html',
   styleUrl: './projects-list.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ProjectsListComponent implements OnInit {
   private readonly projectService = inject(ProjectService);
+  private readonly fb = inject(FormBuilder);
+  private readonly authService = inject(AuthService);
 
+  readonly isProjectManager = computed(
+    () => this.authService.session()?.role === 'PROJECT_MANAGER',
+  );
   readonly isLoading = signal(false);
   readonly loadError = signal<string | null>(null);
 
   readonly projects = signal<Project[]>([]);
 
+  readonly isModalOpen = signal(false);
+  readonly isCreating = signal(false);
+  readonly createError = signal<string | null>(null);
+
+  readonly selectedImages = signal<File[]>([]);
+
   readonly searchTerm = signal('');
   readonly selectedFilter = signal<ProjectFilter>('ALL');
 
   readonly currentPage = signal(1);
-  readonly pageSize = 3;
+  readonly pageSize = 4;
 
+  // Create Project Form
+  readonly projectForm = this.fb.group({
+    name: ['', [Validators.required, Validators.maxLength(150)]],
+    description: [''],
+    locationName: [''],
+    latitude: [null as number | null],
+    longitude: [null as number | null],
+    locationUrl: [''],
+    startDate: [''],
+    endDate: [''],
+    budget: [null as number | null, [Validators.min(0)]],
+  });
+
+  // Statistics
   readonly statistics = computed(() => {
     const projects = this.projects();
 
@@ -64,6 +93,7 @@ export class ProjectsListComponent implements OnInit {
     ];
   });
 
+  // Filters
   readonly filters = computed(() => [
     { label: 'All', value: 'ALL' as ProjectFilter },
     { label: 'In Progress', value: 'IN_PROGRESS' as ProjectFilter },
@@ -71,6 +101,7 @@ export class ProjectsListComponent implements OnInit {
     { label: 'On Hold', value: 'ON_HOLD' as ProjectFilter },
   ]);
 
+  // Filtered Projects
   readonly filteredProjects = computed(() => {
     const search = this.searchTerm().trim().toLowerCase();
     const filter = this.selectedFilter();
@@ -86,6 +117,7 @@ export class ProjectsListComponent implements OnInit {
     });
   });
 
+  // Pagination
   readonly totalPages = computed(() =>
     Math.max(1, Math.ceil(this.filteredProjects().length / this.pageSize)),
   );
@@ -102,6 +134,7 @@ export class ProjectsListComponent implements OnInit {
     this.loadProjects();
   }
 
+  // Load Projects
   private loadProjects(): void {
     this.isLoading.set(true);
     this.loadError.set(null);
@@ -114,7 +147,11 @@ export class ProjectsListComponent implements OnInit {
           return;
         }
 
-        this.projects.set(response.data ?? []);
+        const sortedProjects = [...(response.data ?? [])].sort(
+          (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
+        );
+
+        this.projects.set(sortedProjects);
         this.isLoading.set(false);
       },
 
@@ -125,6 +162,104 @@ export class ProjectsListComponent implements OnInit {
     });
   }
 
+  // Get Cover Image
+  getCoverImage(project: Project): ProjectImage | undefined {
+    return project.images?.find((image) => image.cover);
+  }
+
+  openCreateModal(): void {
+    if (!this.isProjectManager()) return;
+
+    this.projectForm.reset();
+    this.selectedImages.set([]);
+    this.createError.set(null);
+    this.isModalOpen.set(true);
+  }
+
+  // Close Modal
+  closeCreateModal(): void {
+    if (this.isCreating()) return;
+
+    this.isModalOpen.set(false);
+    this.createError.set(null);
+    this.selectedImages.set([]);
+    this.projectForm.reset();
+  }
+
+  // Select Images
+  onImagesSelected(event: Event): void {
+    const input = event.target as HTMLInputElement;
+
+    if (!input.files) return;
+
+    const newImages = Array.from(input.files).filter((file) => file.type.startsWith('image/'));
+
+    this.selectedImages.update((current) => [...current, ...newImages]);
+
+    input.value = '';
+  }
+
+  // Remove Selected Image
+  removeImage(index: number): void {
+    this.selectedImages.update((images) => images.filter((_, i) => i !== index));
+  }
+
+  // Create Project
+  createProject(): void {
+    if (this.projectForm.invalid) {
+      this.projectForm.markAllAsTouched();
+      return;
+    }
+
+    const formValue = this.projectForm.getRawValue();
+
+    const request: CreateProjectRequest = {
+      name: formValue.name!.trim(),
+      description: formValue.description || null,
+      locationName: formValue.locationName || null,
+      latitude: formValue.latitude,
+      longitude: formValue.longitude,
+      locationUrl: formValue.locationUrl || null,
+      startDate: formValue.startDate || null,
+      endDate: formValue.endDate || null,
+      budget: formValue.budget,
+    };
+
+    this.isCreating.set(true);
+    this.createError.set(null);
+
+    this.projectService.createProjectWithImages(request, this.selectedImages()).subscribe({
+      next: (response) => {
+        if (!response.success) {
+          this.createError.set(response.message || 'Unable to create project.');
+          this.isCreating.set(false);
+          return;
+        }
+
+        this.isCreating.set(false);
+        this.isModalOpen.set(false);
+
+        this.projectForm.reset();
+        this.selectedImages.set([]);
+
+        this.selectedFilter.set('ALL');
+        this.searchTerm.set('');
+        this.currentPage.set(1);
+
+        this.loadProjects();
+      },
+
+      error: (error) => {
+        this.createError.set(
+          error.error?.message || 'Something went wrong while creating the project.',
+        );
+
+        this.isCreating.set(false);
+      },
+    });
+  }
+
+  // Search and Filters
   setFilter(filter: ProjectFilter): void {
     this.selectedFilter.set(filter);
     this.currentPage.set(1);
@@ -141,12 +276,15 @@ export class ProjectsListComponent implements OnInit {
     }
   }
 
+  // Format Date
   formatDate(date: string | null | undefined): string {
     if (!date) return 'Not specified';
 
     const parsedDate = new Date(date);
 
-    if (Number.isNaN(parsedDate.getTime())) return 'Not specified';
+    if (Number.isNaN(parsedDate.getTime())) {
+      return 'Not specified';
+    }
 
     return new Intl.DateTimeFormat('en-GB', {
       day: '2-digit',
@@ -155,6 +293,7 @@ export class ProjectsListComponent implements OnInit {
     }).format(parsedDate);
   }
 
+  // Status Label
   getStatusLabel(status: ProjectStatus): string {
     const labels: Record<ProjectStatus, string> = {
       PLANNING: 'Planning',
