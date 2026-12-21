@@ -12,6 +12,7 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Project, ProjectStatus, ProjectImage } from '../../../../core/projects/project.models';
 
 import { ProjectService, CreateProjectRequest } from '../../../../core/projects/project.service';
+import { Router } from '@angular/router';
 
 type ProjectFilter = 'ALL' | ProjectStatus;
 
@@ -27,6 +28,7 @@ export class ProjectsListComponent implements OnInit {
   private readonly projectService = inject(ProjectService);
   private readonly fb = inject(FormBuilder);
   private readonly authService = inject(AuthService);
+  private readonly router = inject(Router);
 
   readonly isProjectManager = computed(
     () => this.authService.session()?.role === 'PROJECT_MANAGER',

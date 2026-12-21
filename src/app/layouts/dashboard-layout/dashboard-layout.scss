@@ -411,3 +411,85 @@
     font-size: 10px;
   }
 }
+.page-title-header {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+
+  .breadcrumb {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 11px;
+    color: #82909d;
+
+    a {
+      color: #82909d;
+      text-decoration: none;
+
+      &:hover {
+        color: #102b43;
+      }
+    }
+
+    span:last-child {
+      color: #102b43;
+      font-weight: 600;
+    }
+  }
+
+  h2 {
+    margin: 0;
+    color: #102b43;
+    font-size: 21px;
+    font-weight: 700;
+  }
+}
+/* Dynamic Page Header */
+.page-title-header {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+
+  .breadcrumb {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    color: #aebdca;
+    font-size: 12px;
+
+    a,
+    span {
+      color: #aebdca;
+      text-decoration: none;
+    }
+
+    .breadcrumb-separator {
+      color: #8295a7;
+    }
+  }
+
+  h2 {
+    margin: 0;
+    color: #ffffff;
+    font-size: 21px;
+    font-weight: 700;
+  }
+}
+.page-title-header {
+  .breadcrumb {
+    a {
+      color: #aebdca !important;
+    }
+
+    span:not(.breadcrumb-separator) {
+      color: #ffffff !important;
+      opacity: 1;
+      font-weight: 600;
+    }
+
+    .breadcrumb-separator {
+      color: #aebdca !important;
+    }
+  }
+}

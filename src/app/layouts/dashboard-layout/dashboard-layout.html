@@ -157,25 +157,47 @@
           ☰
         </button>
 
-        <div class="welcome-message">
-          <h2>Hello, {{ currentUser()?.firstName || 'User' }}!</h2>
+        @if (pageHeader().showWelcome) {
+          <div class="welcome-message">
+            <h2>Hello, {{ currentUser()?.firstName || 'User' }}!</h2>
+            <p>Here's what's happening with your projects.</p>
+          </div>
+        } @else {
+          <div class="page-title-header">
+            @if (pageHeader().breadcrumbs.length > 0) {
+              <div class="breadcrumb">
+                @for (item of pageHeader().breadcrumbs; track item.label) {
+                  @if (item.link) {
+                    <a [routerLink]="item.link">{{ item.label }}</a>
+                  } @else {
+                    <span>{{ item.label }}</span>
+                  }
 
-          <p>Here's what's happening with your projects.</p>
-        </div>
+                  @if (!$last) {
+                    <span class="breadcrumb-separator">›</span>
+                  }
+                }
+              </div>
+            }
+
+            <h2>{{ pageHeader().title }}</h2>
+          </div>
+        }
       </div>
 
       <div class="topbar-right">
-        <div class="search-box">
-          <span>⌕</span>
-          <input type="search" placeholder="Search projects..." aria-label="Search projects" />
-        </div>
+        @if (pageHeader().showSearch) {
+          <div class="search-box">
+            <span>⌕</span>
+            <input type="search" placeholder="Search projects..." aria-label="Search projects" />
+          </div>
+        }
 
-        <button class="topbar-icon" aria-label="Notifications">
+        <button class="topbar-icon" type="button" aria-label="Notifications">
           ♧
           <span class="notification-dot"></span>
         </button>
 
-        <!-- Dynamic User Profile -->
         <div class="user-profile">
           <div class="user-avatar">
             {{ userInitials() }}

@@ -6,10 +6,12 @@
       <p>Track progress, timelines, and status across all your construction projects.</p>
     </div>
 
-    <button class="add-project-btn" type="button" (click)="openCreateModal()">
-      <span>+</span>
-      Add New Project
-    </button>
+    @if (isProjectManager()) {
+      <button class="add-project-btn" type="button" (click)="openCreateModal()">
+        <span>+</span>
+        Add New Project
+      </button>
+    }
   </section>
 
   <!-- Statistics -->
@@ -138,7 +140,13 @@
                 </div>
               </div>
 
-              <button class="view-details-btn" type="button" disabled>View Details</button>
+              <button
+                class="view-details-btn"
+                type="button"
+                (click)="router.navigate(['/dashboard/projects', project.id])"
+              >
+                View Details
+              </button>
             </div>
           </article>
         } @empty {
@@ -344,7 +352,6 @@
             </div>
           }
         </div>
-
         <!-- Modal Footer -->
         <div class="modal-footer">
           <button
@@ -356,12 +363,9 @@
             Cancel
           </button>
 
-          @if (isProjectManager()) {
-            <button class="add-project-btn" type="button" (click)="openCreateModal()">
-              <span>+</span>
-              Add New Project
-            </button>
-          }
+          <button type="submit" class="create-btn" [disabled]="isCreating() || projectForm.invalid">
+            {{ isCreating() ? 'Creating...' : 'Create Project' }}
+          </button>
         </div>
       </form>
     </div>
