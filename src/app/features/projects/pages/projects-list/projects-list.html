@@ -321,8 +321,17 @@
 
               <small> The first selected image will be the cover image. </small>
 
-              <input type="file" accept="image/*" multiple (change)="onImagesSelected($event)" />
+              <input
+                type="file"
+                accept="image/jpeg,image/png,image/gif,image/bmp"
+                multiple
+                (change)="onImagesSelected($event)"
+              />
             </label>
+
+            @if (imageError()) {
+              <p class="field-error" aria-live="polite">{{ imageError() }}</p>
+            }
 
             @if (selectedImages().length > 0) {
               <div class="selected-images">

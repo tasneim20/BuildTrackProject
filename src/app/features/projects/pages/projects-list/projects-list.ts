@@ -44,6 +44,24 @@ export class ProjectsListComponent implements OnInit {
 
   readonly selectedImages = signal<File[]>([]);
 
+  /**
+   * Mirrors the server's allowlist. This is for the person choosing the file,
+   * not for security: the browser reports the type from the file name, and the
+   * API can be called directly, so ImageValidationService is the real gate.
+   */
+  private static readonly ACCEPTED_IMAGE_TYPES = [
+    'image/jpeg',
+    'image/jpg',
+    'image/png',
+    'image/gif',
+    'image/bmp',
+  ];
+
+  /** Matches spring.servlet.multipart.max-file-size. */
+  private static readonly MAX_IMAGE_BYTES = 10 * 1024 * 1024;
+
+  readonly imageError = signal<string | null>(null);
+
   readonly searchTerm = signal('');
   readonly selectedFilter = signal<ProjectFilter>('ALL');
 
@@ -175,6 +193,7 @@ export class ProjectsListComponent implements OnInit {
     this.projectForm.reset();
     this.selectedImages.set([]);
     this.createError.set(null);
+    this.imageError.set(null);
     this.isModalOpen.set(true);
   }
 
@@ -185,6 +204,7 @@ export class ProjectsListComponent implements OnInit {
     this.isModalOpen.set(false);
     this.createError.set(null);
     this.selectedImages.set([]);
+    this.imageError.set(null);
     this.projectForm.reset();
   }
 
@@ -194,9 +214,49 @@ export class ProjectsListComponent implements OnInit {
 
     if (!input.files) return;
 
-    const newImages = Array.from(input.files).filter((file) => file.type.startsWith('image/'));
+    const accepted: File[] = [];
+    const wrongType: string[] = [];
+    const tooLarge: string[] = [];
 
-    this.selectedImages.update((current) => [...current, ...newImages]);
+    for (const file of Array.from(input.files)) {
+      const type = file.type.toLowerCase();
+
+      if (!ProjectsListComponent.ACCEPTED_IMAGE_TYPES.includes(type)) {
+        wrongType.push(file.name);
+        continue;
+      }
+
+      if (file.size > ProjectsListComponent.MAX_IMAGE_BYTES) {
+        tooLarge.push(file.name);
+        continue;
+      }
+
+      accepted.push(file);
+    }
+
+    // A file used to be dropped without a word, which looked like the picker
+    // had failed. Say what was skipped and why.
+    const problems: string[] = [];
+
+    if (wrongType.length > 0) {
+      problems.push(
+        `Only JPEG, PNG, GIF and BMP images can be uploaded, so ${wrongType.join(', ')} ` +
+          `${wrongType.length === 1 ? 'was' : 'were'} skipped.`,
+      );
+    }
+
+    if (tooLarge.length > 0) {
+      problems.push(
+        `Each image must be under 10 MB, so ${tooLarge.join(', ')} ` +
+          `${tooLarge.length === 1 ? 'was' : 'were'} skipped.`,
+      );
+    }
+
+    this.imageError.set(problems.length > 0 ? problems.join(' ') : null);
+
+    if (accepted.length > 0) {
+      this.selectedImages.update((current) => [...current, ...accepted]);
+    }
 
     input.value = '';
   }
