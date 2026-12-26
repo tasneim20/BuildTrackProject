@@ -1,0 +1,266 @@
+<div class="project-details-page">
+  @if (isLoading()) {
+    <div class="empty-state">Loading project details...</div>
+  } @else if (errorMessage()) {
+    <div class="empty-state error">
+      {{ errorMessage() }}
+      <button type="button" (click)="goBack()">Back to Projects</button>
+    </div>
+  } @else if (project(); as projectData) {
+    <!-- Project Summary -->
+    <section class="project-summary-card">
+      <div class="summary-top">
+        <div class="summary-main">
+          <div class="project-cover">
+            @if (projectData.images.length > 0) {
+              <img [src]="projectData.images[0].imageUrl" [alt]="projectData.name" />
+            } @else {
+              <span>▧</span>
+            }
+          </div>
+
+          <div class="project-title-info">
+            <div class="project-title-row">
+              <h2>{{ projectData.name }}</h2>
+              <span class="project-id">BT-{{ projectData.id }}</span>
+            </div>
+
+            <div class="project-status-row">
+              <span class="status-badge" [class]="projectData.status.toLowerCase()">
+                {{ projectData.status.replace('_', ' ') }}
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <div class="summary-actions">
+          <button type="button" class="action-btn">
+            <span>✎</span>
+            Edit Project
+          </button>
+
+          <button type="button" class="action-btn primary">
+            <span>＋</span>
+            Add Task
+          </button>
+
+          <button type="button" class="action-btn">
+            <span>▤</span>
+            Upload Document
+          </button>
+
+          <button type="button" class="action-btn invoice">
+            <span>▤</span>
+            Upload Invoice
+          </button>
+
+          <button type="button" class="action-btn more-btn">•••</button>
+        </div>
+      </div>
+
+      <div class="project-meta-grid">
+        <div class="meta-item">
+          <span class="meta-icon">▦</span>
+          <div>
+            <span class="meta-label">Project Type</span>
+            <strong>Construction Project</strong>
+          </div>
+        </div>
+
+        <div class="meta-item">
+          <span class="meta-icon">⌖</span>
+          <div>
+            <span class="meta-label">Location</span>
+            <strong>{{ projectData.locationName || 'Not specified' }}</strong>
+          </div>
+        </div>
+
+        <div class="meta-item">
+          <span class="meta-icon">▦</span>
+          <div>
+            <span class="meta-label">Start Date</span>
+            <strong>{{ projectData.startDate || 'Not specified' }}</strong>
+          </div>
+        </div>
+
+        <div class="meta-item">
+          <span class="meta-icon">◷</span>
+          <div>
+            <span class="meta-label">Expected Completion</span>
+            <strong>{{ projectData.endDate || 'Not specified' }}</strong>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Navigation Tabs -->
+    <nav class="details-tabs">
+      <button type="button" class="active">Overview</button>
+      <button type="button" disabled>Construction Phases</button>
+      <button type="button" disabled>Tasks</button>
+      <button type="button" disabled>Financials & Invoices</button>
+      <button type="button" disabled>Site Map</button>
+      <button type="button" disabled>Documentation</button>
+      <button type="button" disabled>Team & Contractors</button>
+      <button type="button" disabled>Issues & Risks</button>
+    </nav>
+
+    <!-- Overview -->
+    <section class="overview-section">
+      <div class="section-heading">
+        <h2>Project Overview</h2>
+      </div>
+
+      <div class="overview-grid">
+        <article class="overview-card">
+          <span class="card-label">Project Description</span>
+          <p>
+            {{ projectData.description || 'No description provided.' }}
+          </p>
+        </article>
+
+        <article class="overview-card">
+          <span class="card-label">Project Status</span>
+          <h3>{{ projectData.status.replace('_', ' ') }}</h3>
+        </article>
+
+        <article class="overview-card">
+          <span class="card-label">Approved Budget</span>
+          <h3>
+            @if (projectData.budget !== null) {
+              {{ projectData.budget | number: '1.2-2' }} JOD
+            } @else {
+              Not specified
+            }
+          </h3>
+        </article>
+
+        <article class="overview-card">
+          <span class="card-label">Created At</span>
+          <h3>{{ projectData.createdAt | date: 'dd/MM/yyyy, hh:mm a' }}</h3>
+        </article>
+      </div>
+
+      <!-- Project Images -->
+      <div class="section-heading images-heading">
+        <h2>Project Images</h2>
+        <span>{{ projectData.images.length }} images</span>
+      </div>
+
+      @if (projectData.images.length > 0) {
+        <div class="project-images-grid">
+          @for (image of projectData.images; track image.id) {
+            <div class="gallery-image">
+              <img [src]="image.imageUrl" [alt]="projectData.name" />
+
+              @if (image.cover) {
+                <span class="cover-label">Cover Image</span>
+              }
+            </div>
+          }
+        </div>
+      } @else {
+        <div class="empty-state">No project images available.</div>
+      }
+
+      <!-- Location -->
+      <div class="section-heading location-heading">
+        <h2>Project Location</h2>
+      </div>
+
+      <article class="overview-card location-card">
+        <p>{{ projectData.locationName || 'Location not specified' }}</p>
+
+        @if (projectData.locationUrl) {
+          <a [href]="projectData.locationUrl" target="_blank" rel="noopener noreferrer">
+            View on Map
+          </a>
+        }
+
+        @if (projectData.latitude !== null && projectData.longitude !== null) {
+          <span> Coordinates: {{ projectData.latitude }}, {{ projectData.longitude }} </span>
+        }
+      </article>
+
+      <!-- Team Invitations (project managers only) -->
+      @if (canInvite()) {
+        <div class="section-heading team-heading">
+          <h2>Team Invitations</h2>
+
+          <button class="invite-toggle" type="button" (click)="toggleInviteForm()">
+            {{ isInviteFormOpen() ? 'Cancel' : 'Invite Team Member' }}
+          </button>
+        </div>
+
+        <article class="overview-card team-card">
+          @if (isInviteFormOpen()) {
+            <form class="invite-form" [formGroup]="inviteForm" (ngSubmit)="sendInvitation()">
+              <label class="invite-label" for="invite-user">Team member</label>
+
+              <select id="invite-user" class="invite-select" formControlName="userId">
+                <option [ngValue]="null">Select a team member</option>
+
+                @for (user of invitableUsers(); track user.id) {
+                  <option [ngValue]="user.id">
+                    {{ user.firstName }} {{ user.lastName }} - {{ user.email }}
+                  </option>
+                }
+              </select>
+
+              @if (invitableUsers().length === 0) {
+                <p class="invite-hint">There is no team member left to invite to this project.</p>
+              }
+
+              <button
+                class="invite-submit"
+                type="submit"
+                [disabled]="isSendingInvite() || invitableUsers().length === 0"
+              >
+                {{ isSendingInvite() ? 'Sending...' : 'Send Invitation' }}
+              </button>
+            </form>
+          }
+
+          <div aria-live="polite">
+            @if (inviteSuccess()) {
+              <p class="invite-success">{{ inviteSuccess() }}</p>
+            }
+
+            @if (inviteError()) {
+              <p class="invite-error">{{ inviteError() }}</p>
+            }
+          </div>
+
+          @if (isLoadingTeam()) {
+            <p class="invite-hint">Loading invitations...</p>
+          } @else if (teamError()) {
+            <p class="invite-error">{{ teamError() }}</p>
+          } @else if (invitations().length === 0) {
+            <div class="empty-state">No invitations have been sent for this project.</div>
+          } @else {
+            <ul class="invitation-list">
+              @for (invitation of invitations(); track invitation.id) {
+                <li class="invitation-row">
+                  <div class="invitation-person">
+                    <strong>{{ invitation.invitedUserName }}</strong>
+                    <span>{{ invitation.invitedUserEmail }}</span>
+                  </div>
+
+                  <div class="invitation-meta">
+                    <span class="invitation-status" [class]="'status-' + invitation.status">
+                      {{ invitation.status }}
+                    </span>
+
+                    <span class="invitation-date">
+                      {{ formatInvitationDate(invitation.createdAt) }}
+                    </span>
+                  </div>
+                </li>
+              }
+            </ul>
+          }
+        </article>
+      }
+    </section>
+  }
+</div>

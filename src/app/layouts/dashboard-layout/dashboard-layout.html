@@ -1,0 +1,317 @@
+<div class="dashboard-layout">
+  <!-- Mobile Overlay -->
+  @if (isSidebarOpen()) {
+    <div class="sidebar-overlay" (click)="closeSidebar()"></div>
+  }
+
+  <!-- Sidebar -->
+  <aside class="sidebar" [class.sidebar-open]="isSidebarOpen()">
+    <!-- Brand -->
+    <div class="sidebar-brand">
+      <svg
+        class="brand-logo"
+        viewBox="0 0 100 100"
+        xmlns="http://www.w3.org/2000/svg"
+        role="img"
+        aria-label="BuildTrack Logo"
+      >
+        <path
+          d="M35 76 A32 32 0 0 1 35 19"
+          fill="none"
+          stroke="#D1D5DB"
+          stroke-width="7"
+          stroke-linecap="round"
+        />
+
+        <path
+          d="M27 16 L38 12 L38 26"
+          fill="none"
+          stroke="#D1D5DB"
+          stroke-width="6"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        />
+
+        <path d="M49 67 V40 A17 17 0 0 1 83 40 V67" fill="none" stroke="#FFFFFF" stroke-width="4" />
+
+        <path
+          d="M46 68 H86 M58 34 V64 M66 25 V64 M75 34 V64"
+          fill="none"
+          stroke="#FFFFFF"
+          stroke-width="3"
+        />
+
+        <circle cx="85" cy="47" r="8" fill="#F5A623" />
+
+        <g stroke="#F5A623" stroke-width="3" stroke-linecap="round">
+          <path d="M85 34 V30" />
+          <path d="M85 64 V60" />
+          <path d="M72 47 H68" />
+          <path d="M98 47 H94" />
+        </g>
+      </svg>
+
+      <div class="brand-info">
+        <h2>BuildTrack</h2>
+        <span>PROJECT CONTROL SYSTEM</span>
+      </div>
+    </div>
+
+    <!-- Navigation -->
+    <nav class="sidebar-navigation">
+      <a
+        routerLink="/dashboard"
+        routerLinkActive="active"
+        [routerLinkActiveOptions]="{ exact: true }"
+        class="nav-item"
+        (click)="closeSidebar()"
+      >
+        <span class="nav-icon">▦</span>
+        <span>Dashboard</span>
+      </a>
+      <a
+        routerLink="/dashboard/projects"
+        routerLinkActive="active"
+        class="nav-item"
+        (click)="closeSidebar()"
+      >
+        <span class="nav-icon">◷</span>
+        <span>Projects</span>
+      </a>
+      <a class="nav-item">
+        <span class="nav-icon">◷</span>
+        <span>Phases</span>
+      </a>
+
+      <a class="nav-item">
+        <span class="nav-icon">☑</span>
+        <span>Tasks</span>
+      </a>
+
+      <a class="nav-item">
+        <span class="nav-icon">♙</span>
+        <span>Contractors</span>
+      </a>
+
+      <a class="nav-item">
+        <span class="nav-icon">▤</span>
+        <span>Materials</span>
+      </a>
+
+      <a class="nav-item">
+        <span class="nav-icon">$</span>
+        <span>Expenses</span>
+      </a>
+
+      <a class="nav-item">
+        <span class="nav-icon">⚠</span>
+        <span>Issues</span>
+      </a>
+
+      <a class="nav-item">
+        <span class="nav-icon">▧</span>
+        <span>Documents</span>
+      </a>
+
+      <a class="nav-item">
+        <span class="nav-icon">♧</span>
+        <span>Team</span>
+      </a>
+
+      <a class="nav-item">
+        <span class="nav-icon">♧</span>
+        <span>Notifications</span>
+      </a>
+
+      <a class="nav-item">
+        <span class="nav-icon">⚙</span>
+        <span>Settings</span>
+      </a>
+    </nav>
+
+    <!-- Sidebar Bottom -->
+    <div class="sidebar-bottom">
+      <button class="nav-item" type="button" (click)="logout()" [disabled]="isLoggingOut()">
+        <span class="nav-icon">↪</span>
+        <span>{{ isLoggingOut() ? 'Logging out...' : 'Logout' }}</span>
+      </button>
+
+      <button class="nav-item" type="button">
+        <span class="nav-icon">?</span>
+        <span>Help</span>
+      </button>
+    </div>
+  </aside>
+
+  <!-- Main Area -->
+  <div class="main-area">
+    <!-- Topbar -->
+    <header class="topbar">
+      <div class="topbar-left">
+        <button
+          class="menu-toggle"
+          type="button"
+          (click)="toggleSidebar()"
+          aria-label="Toggle navigation"
+        >
+          ☰
+        </button>
+
+        @if (pageHeader().showWelcome) {
+          <div class="welcome-message">
+            <h2>Hello, {{ currentUser()?.firstName || 'User' }}!</h2>
+            <p>Here's what's happening with your projects.</p>
+          </div>
+        } @else {
+          <div class="page-title-header">
+            @if (pageHeader().breadcrumbs.length > 0) {
+              <div class="breadcrumb">
+                @for (item of pageHeader().breadcrumbs; track item.label) {
+                  @if (item.link) {
+                    <a [routerLink]="item.link">{{ item.label }}</a>
+                  } @else {
+                    <span>{{ item.label }}</span>
+                  }
+
+                  @if (!$last) {
+                    <span class="breadcrumb-separator">›</span>
+                  }
+                }
+              </div>
+            }
+
+            <h2>{{ pageHeader().title }}</h2>
+          </div>
+        }
+      </div>
+
+      <div class="topbar-right">
+        @if (pageHeader().showSearch) {
+          <div class="search-box">
+            <span>⌕</span>
+            <input type="search" placeholder="Search projects..." aria-label="Search projects" />
+          </div>
+        }
+
+        <div class="notifications">
+          <button
+            class="topbar-icon"
+            type="button"
+            [attr.aria-label]="
+              hasUnread() ? 'Notifications, ' + unreadCount() + ' unread' : 'Notifications'
+            "
+            [attr.aria-expanded]="isNotificationsOpen()"
+            (click)="toggleNotifications()"
+          >
+            ♧
+
+            @if (hasUnread()) {
+              <span class="notification-badge">{{ unreadCount() > 9 ? '9+' : unreadCount() }}</span>
+            }
+          </button>
+
+          @if (isNotificationsOpen()) {
+            <div class="notifications-backdrop" (click)="closeNotifications()"></div>
+
+            <div class="notifications-panel" role="dialog" aria-label="Notifications">
+              <div class="notifications-header">
+                <strong>Notifications</strong>
+
+                <button
+                  class="link-button"
+                  type="button"
+                  [disabled]="!hasUnread()"
+                  (click)="markAllAsRead()"
+                >
+                  Mark all as read
+                </button>
+              </div>
+
+              <div class="notifications-body" aria-live="polite">
+                @if (isLoadingNotifications()) {
+                  <p class="notifications-message">Loading notifications...</p>
+                } @else if (notificationsError()) {
+                  <p class="notifications-message notifications-error">
+                    {{ notificationsError() }}
+                  </p>
+                } @else if (notifications().length === 0) {
+                  <p class="notifications-message">You have no notifications yet.</p>
+                } @else {
+                  @for (item of notifications(); track item.id) {
+                    <article class="notification-item" [class.unread]="!item.read">
+                      <p class="notification-text">{{ item.message }}</p>
+
+                      <span class="notification-time">{{
+                        formatNotificationDate(item.createdAt)
+                      }}</span>
+
+                      @if (item.actionable) {
+                        <div class="notification-actions">
+                          <button
+                            class="accept-button"
+                            type="button"
+                            [disabled]="respondingInvitationId() !== null"
+                            (click)="acceptInvitation(item)"
+                          >
+                            {{
+                              respondingInvitationId() === item.invitationId
+                                ? 'Saving...'
+                                : 'Accept'
+                            }}
+                          </button>
+
+                          <button
+                            class="decline-button"
+                            type="button"
+                            [disabled]="respondingInvitationId() !== null"
+                            (click)="declineInvitation(item)"
+                          >
+                            Decline
+                          </button>
+                        </div>
+                      } @else {
+                        <div class="notification-actions">
+                          @if (item.projectId !== null) {
+                            <button
+                              class="link-button"
+                              type="button"
+                              (click)="openNotificationProject(item)"
+                            >
+                              View project
+                            </button>
+                          }
+
+                          @if (!item.read) {
+                            <button class="link-button" type="button" (click)="markAsRead(item)">
+                              Mark as read
+                            </button>
+                          }
+                        </div>
+                      }
+                    </article>
+                  }
+                }
+              </div>
+            </div>
+          }
+        </div>
+
+        <div class="user-profile">
+          <div class="user-avatar">
+            {{ userInitials() }}
+          </div>
+
+          <div class="user-info">
+            <strong>{{ fullName() }}</strong>
+            <span>{{ userRole() }}</span>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Page Content -->
+    <main class="page-content">
+      <router-outlet />
+    </main>
+  </div>
+</div>

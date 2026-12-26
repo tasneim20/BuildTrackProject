@@ -1,0 +1,382 @@
+<div class="projects-page">
+  <!-- Page Heading -->
+  <section class="page-heading">
+    <div>
+      <h1>Projects</h1>
+      <p>Track progress, timelines, and status across all your construction projects.</p>
+    </div>
+
+    @if (isProjectManager()) {
+      <button class="add-project-btn" type="button" (click)="openCreateModal()">
+        <span>+</span>
+        Add New Project
+      </button>
+    }
+  </section>
+
+  <!-- Statistics -->
+  <section class="statistics-grid">
+    @for (stat of statistics(); track stat.title) {
+      <article class="stat-card">
+        <div class="stat-icon" [class]="stat.type">
+          {{ stat.icon }}
+        </div>
+
+        <div class="stat-info">
+          <h2>{{ stat.value }}</h2>
+          <p>{{ stat.title }}</p>
+        </div>
+      </article>
+    }
+  </section>
+
+  <!-- Filters -->
+  <section class="filters-bar">
+    <div class="filter-tabs">
+      @for (filter of filters(); track filter.value) {
+        <button
+          type="button"
+          class="filter-tab"
+          [class.active]="selectedFilter() === filter.value"
+          (click)="setFilter(filter.value)"
+        >
+          {{ filter.label }}
+
+          <span>
+            @if (filter.value === 'ALL') {
+              {{ projects().length }}
+            } @else {
+              {{ projects().filter((p) => p.status === filter.value).length }}
+            }
+          </span>
+        </button>
+      }
+    </div>
+
+    <div class="search-box">
+      <span>⌕</span>
+
+      <input
+        type="search"
+        placeholder="Search for a project..."
+        [value]="searchTerm()"
+        (input)="setSearch($any($event.target).value)"
+      />
+    </div>
+  </section>
+
+  <!-- Projects Container -->
+  <section class="projects-container">
+    <div class="projects-heading">
+      <h2>All Projects</h2>
+
+      <span> Showing {{ filteredProjects().length }} of {{ projects().length }} projects </span>
+    </div>
+
+    @if (isLoading()) {
+      <div class="empty-state">Loading projects...</div>
+    } @else if (loadError()) {
+      <div class="empty-state error">
+        {{ loadError() }}
+      </div>
+    } @else {
+      <div class="projects-grid">
+        @for (project of paginatedProjects(); track project.id) {
+          <article class="project-card">
+            <!-- Project Cover Image -->
+            <div class="project-image">
+              @if (getCoverImage(project)) {
+                <img
+                  [src]="getCoverImage(project)!.imageUrl"
+                  [alt]="project.name"
+                  class="project-cover-image"
+                />
+              } @else {
+                <div class="image-placeholder">
+                  <span>▧</span>
+                  <p>Construction Project</p>
+                </div>
+              }
+
+              <span class="status-badge" [class]="project.status.toLowerCase()">
+                {{ getStatusLabel(project.status) }}
+              </span>
+            </div>
+
+            <!-- Project Details -->
+            <div class="project-card-body">
+              <h3>{{ project.name }}</h3>
+
+              <p class="project-location">
+                <span>⌖</span>
+                {{ project.locationName || 'Location not specified' }}
+              </p>
+
+              <!-- Progress -->
+              <div class="project-progress">
+                <div class="progress-track">
+                  @if (project.status === 'COMPLETED') {
+                    <div class="progress-value completed" style="width: 100%"></div>
+                  }
+                </div>
+
+                <span>
+                  {{ project.status === 'COMPLETED' ? '100%' : '—' }}
+                </span>
+              </div>
+
+              <!-- Dates -->
+              <div class="project-dates">
+                <div>
+                  <span>▦</span>
+                  <p>Start Date</p>
+                  <strong>{{ formatDate(project.startDate) }}</strong>
+                </div>
+
+                <div>
+                  <span>▦</span>
+                  <p>End Date</p>
+                  <strong>{{ formatDate(project.endDate) }}</strong>
+                </div>
+              </div>
+
+              <button
+                class="view-details-btn"
+                type="button"
+                (click)="router.navigate(['/dashboard/projects', project.id])"
+              >
+                View Details
+              </button>
+            </div>
+          </article>
+        } @empty {
+          <div class="empty-state">No projects found.</div>
+        }
+      </div>
+
+      <!-- Pagination -->
+      @if (totalPages() > 1) {
+        <div class="pagination">
+          <button
+            type="button"
+            [disabled]="currentPage() === 1"
+            (click)="goToPage(currentPage() - 1)"
+          >
+            ‹
+          </button>
+
+          @for (page of pageNumbers(); track page) {
+            <button type="button" [class.active]="currentPage() === page" (click)="goToPage(page)">
+              {{ page }}
+            </button>
+          }
+
+          <button
+            type="button"
+            [disabled]="currentPage() === totalPages()"
+            (click)="goToPage(currentPage() + 1)"
+          >
+            ›
+          </button>
+        </div>
+      }
+    }
+  </section>
+</div>
+
+<!-- Add Project Modal -->
+@if (isModalOpen()) {
+  <div class="modal-overlay" (click)="closeCreateModal()">
+    <div class="project-modal" (click)="$event.stopPropagation()">
+      <!-- Modal Header -->
+      <div class="modal-header">
+        <h2>Add New Project</h2>
+
+        <button
+          type="button"
+          class="modal-close-btn"
+          (click)="closeCreateModal()"
+          [disabled]="isCreating()"
+        >
+          ×
+        </button>
+      </div>
+
+      <!-- Modal Body -->
+      <form [formGroup]="projectForm" (ngSubmit)="createProject()" class="project-form">
+        <div class="modal-body">
+          <!-- Project Name -->
+          <div class="form-group full-width">
+            <label for="projectName">Project Name *</label>
+
+            <input
+              id="projectName"
+              type="text"
+              formControlName="name"
+              placeholder="Enter project name"
+            />
+
+            @if (projectForm.controls.name.touched && projectForm.controls.name.invalid) {
+              <small class="field-error">
+                Project name is required and must not exceed 150 characters.
+              </small>
+            }
+          </div>
+
+          <!-- Location -->
+          <div class="form-group">
+            <label for="locationName">Location</label>
+
+            <input
+              id="locationName"
+              type="text"
+              formControlName="locationName"
+              placeholder="Enter project location"
+            />
+          </div>
+
+          <!-- Budget -->
+          <div class="form-group">
+            <label for="budget">Approved Budget (JOD)</label>
+
+            <input id="budget" type="number" min="0" formControlName="budget" placeholder="0" />
+
+            @if (projectForm.controls.budget.touched && projectForm.controls.budget.invalid) {
+              <small class="field-error"> Budget cannot be negative. </small>
+            }
+          </div>
+
+          <!-- Start Date -->
+          <div class="form-group">
+            <label for="startDate">Start Date</label>
+
+            <input id="startDate" type="date" formControlName="startDate" />
+          </div>
+
+          <!-- End Date -->
+          <div class="form-group">
+            <label for="endDate">Expected Completion</label>
+
+            <input id="endDate" type="date" formControlName="endDate" />
+          </div>
+
+          <!-- Latitude -->
+          <div class="form-group">
+            <label for="latitude">Latitude</label>
+
+            <input
+              id="latitude"
+              type="number"
+              step="any"
+              formControlName="latitude"
+              placeholder="Latitude"
+            />
+          </div>
+
+          <!-- Longitude -->
+          <div class="form-group">
+            <label for="longitude">Longitude</label>
+
+            <input
+              id="longitude"
+              type="number"
+              step="any"
+              formControlName="longitude"
+              placeholder="Longitude"
+            />
+          </div>
+
+          <!-- Location URL -->
+          <div class="form-group full-width">
+            <label for="locationUrl">Location URL</label>
+
+            <input
+              id="locationUrl"
+              type="url"
+              formControlName="locationUrl"
+              placeholder="https://maps.google.com/..."
+            />
+          </div>
+
+          <!-- Description -->
+          <div class="form-group full-width">
+            <label for="description">Project Description</label>
+
+            <textarea
+              id="description"
+              rows="3"
+              formControlName="description"
+              placeholder="Describe your project..."
+            ></textarea>
+          </div>
+
+          <!-- Images -->
+          <div class="form-group full-width">
+            <label>Project Images</label>
+
+            <label class="image-upload-box">
+              <span>＋</span>
+
+              <strong>Choose Project Images</strong>
+
+              <small> The first selected image will be the cover image. </small>
+
+              <input
+                type="file"
+                accept="image/jpeg,image/png,image/gif,image/bmp"
+                multiple
+                (change)="onImagesSelected($event)"
+              />
+            </label>
+
+            @if (imageError()) {
+              <p class="field-error" aria-live="polite">{{ imageError() }}</p>
+            }
+
+            @if (selectedImages().length > 0) {
+              <div class="selected-images">
+                @for (image of selectedImages(); track $index) {
+                  <div class="selected-image-item">
+                    <span class="image-name">
+                      {{ image.name }}
+                    </span>
+
+                    @if ($index === 0) {
+                      <span class="cover-label">Cover</span>
+                    }
+
+                    <button type="button" (click)="removeImage($index)" aria-label="Remove image">
+                      ×
+                    </button>
+                  </div>
+                }
+              </div>
+            }
+          </div>
+
+          <!-- Error -->
+          @if (createError()) {
+            <div class="create-error full-width">
+              {{ createError() }}
+            </div>
+          }
+        </div>
+        <!-- Modal Footer -->
+        <div class="modal-footer">
+          <button
+            type="button"
+            class="cancel-btn"
+            (click)="closeCreateModal()"
+            [disabled]="isCreating()"
+          >
+            Cancel
+          </button>
+
+          <button type="submit" class="create-btn" [disabled]="isCreating() || projectForm.invalid">
+            {{ isCreating() ? 'Creating...' : 'Create Project' }}
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+}
