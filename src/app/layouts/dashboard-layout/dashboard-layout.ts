@@ -1,11 +1,15 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
 import { NavigationEnd, Router, RouterOutlet, RouterLink, RouterLinkActive } from '@angular/router';
 
-import { filter } from 'rxjs';
+import { filter, interval, startWith, switchMap } from 'rxjs';
 
 import { ProjectService } from '../../core/projects/project.service';
 import { AuthService } from '../../core/auth/auth.service';
+import { NotificationService } from '../../core/notifications/notification.service';
+import { AppNotification } from '../../core/notifications/notification.models';
+import { InvitationService } from '../../core/invitations/invitation.service';
 
 interface BreadcrumbItem {
   label: string;
@@ -31,11 +35,27 @@ export class DashboardLayoutComponent {
   private readonly authService = inject(AuthService);
   private readonly router = inject(Router);
   private readonly projectService = inject(ProjectService);
+  private readonly notificationService = inject(NotificationService);
+  private readonly invitationService = inject(InvitationService);
+
+  /** How often the unread badge is refreshed, in milliseconds. */
+  private static readonly UNREAD_POLL_INTERVAL = 30_000;
 
   readonly currentUser = this.authService.session;
 
   readonly isSidebarOpen = signal(false);
   readonly isLoggingOut = signal(false);
+
+  readonly isNotificationsOpen = signal(false);
+  readonly notifications = signal<AppNotification[]>([]);
+  readonly unreadCount = signal(0);
+  readonly isLoadingNotifications = signal(false);
+  readonly notificationsError = signal<string | null>(null);
+
+  /** Id of the invitation currently being answered, so its buttons disable. */
+  readonly respondingInvitationId = signal<number | null>(null);
+
+  readonly hasUnread = computed(() => this.unreadCount() > 0);
 
   readonly pageHeader = signal<PageHeader>({
     title: 'Dashboard',
@@ -85,7 +105,29 @@ export class DashboardLayoutComponent {
 
     this.router.events.pipe(filter((event) => event instanceof NavigationEnd)).subscribe(() => {
       this.updatePageHeader();
+      this.closeNotifications();
     });
+
+    // The backend has no push channel, so the badge is polled. Only the count
+    // is polled - the full list is fetched when the panel is opened.
+    interval(DashboardLayoutComponent.UNREAD_POLL_INTERVAL)
+      .pipe(
+        startWith(0),
+        switchMap(() => this.notificationService.getUnreadCount()),
+        takeUntilDestroyed(),
+      )
+      .subscribe({
+        next: (response) => {
+          if (response.success) {
+            this.unreadCount.set(response.data ?? 0);
+          }
+        },
+
+        error: () => {
+          // A failed poll is not worth surfacing: the next tick retries and
+          // opening the panel reports any real problem.
+        },
+      });
   }
 
   private updatePageHeader(): void {
@@ -184,6 +226,181 @@ export class DashboardLayoutComponent {
       showWelcome: false,
       showSearch: false,
     });
+  }
+
+  toggleNotifications(): void {
+    const willOpen = !this.isNotificationsOpen();
+
+    this.isNotificationsOpen.set(willOpen);
+
+    if (willOpen) {
+      this.loadNotifications();
+    }
+  }
+
+  closeNotifications(): void {
+    this.isNotificationsOpen.set(false);
+  }
+
+  loadNotifications(): void {
+    this.isLoadingNotifications.set(true);
+    this.notificationsError.set(null);
+
+    this.notificationService.getMyNotifications().subscribe({
+      next: (response) => {
+        this.isLoadingNotifications.set(false);
+
+        if (!response.success) {
+          this.notificationsError.set('Unable to load notifications. Please try again.');
+          return;
+        }
+
+        this.notifications.set(response.data ?? []);
+        this.unreadCount.set((response.data ?? []).filter((item) => !item.read).length);
+      },
+
+      error: () => {
+        this.isLoadingNotifications.set(false);
+        this.notificationsError.set('Unable to load notifications. Please try again.');
+      },
+    });
+  }
+
+  acceptInvitation(notification: AppNotification): void {
+    if (notification.invitationId === null || this.respondingInvitationId() !== null) {
+      return;
+    }
+
+    const invitationId = notification.invitationId;
+
+    this.respondingInvitationId.set(invitationId);
+    this.notificationsError.set(null);
+
+    this.invitationService.accept(invitationId).subscribe({
+      next: (response) => {
+        this.respondingInvitationId.set(null);
+
+        if (!response.success) {
+          this.notificationsError.set('Unable to accept the invitation. Please try again.');
+          return;
+        }
+
+        // The project is now reachable, so the cached list is stale.
+        this.refreshAfterResponse(notification);
+      },
+
+      error: () => {
+        this.respondingInvitationId.set(null);
+        this.notificationsError.set('Unable to accept the invitation. Please try again.');
+      },
+    });
+  }
+
+  declineInvitation(notification: AppNotification): void {
+    if (notification.invitationId === null || this.respondingInvitationId() !== null) {
+      return;
+    }
+
+    const invitationId = notification.invitationId;
+
+    this.respondingInvitationId.set(invitationId);
+    this.notificationsError.set(null);
+
+    this.invitationService.decline(invitationId).subscribe({
+      next: (response) => {
+        this.respondingInvitationId.set(null);
+
+        if (!response.success) {
+          this.notificationsError.set('Unable to decline the invitation. Please try again.');
+          return;
+        }
+
+        this.refreshAfterResponse(notification);
+      },
+
+      error: () => {
+        this.respondingInvitationId.set(null);
+        this.notificationsError.set('Unable to decline the invitation. Please try again.');
+      },
+    });
+  }
+
+  // After an invitation is answered the notification is no longer actionable,
+  // so it is marked read first and the list reloaded once that lands - running
+  // both at once raced on the unread count.
+  private refreshAfterResponse(notification: AppNotification): void {
+    if (notification.read) {
+      this.loadNotifications();
+      return;
+    }
+
+    this.notificationService.markAsRead(notification.id).subscribe({
+      next: () => this.loadNotifications(),
+      error: () => this.loadNotifications(),
+    });
+  }
+
+  markAsRead(notification: AppNotification): void {
+    if (notification.read) {
+      return;
+    }
+
+    this.notificationService.markAsRead(notification.id).subscribe({
+      next: () => {
+        this.notifications.update((items) =>
+          items.map((item) => (item.id === notification.id ? { ...item, read: true } : item)),
+        );
+
+        this.unreadCount.update((count) => (count > 0 ? count - 1 : 0));
+      },
+
+      error: () => {
+        this.notificationsError.set('Unable to update the notification. Please try again.');
+      },
+    });
+  }
+
+  markAllAsRead(): void {
+    if (this.unreadCount() === 0) {
+      return;
+    }
+
+    this.notificationService.markAllAsRead().subscribe({
+      next: () => {
+        this.notifications.update((items) => items.map((item) => ({ ...item, read: true })));
+        this.unreadCount.set(0);
+      },
+
+      error: () => {
+        this.notificationsError.set('Unable to update the notifications. Please try again.');
+      },
+    });
+  }
+
+  openNotificationProject(notification: AppNotification): void {
+    this.markAsRead(notification);
+
+    if (notification.projectId === null) {
+      return;
+    }
+
+    this.closeNotifications();
+    this.router.navigate(['/dashboard/projects', notification.projectId]);
+  }
+
+  formatNotificationDate(isoDate: string): string {
+    const date = new Date(isoDate);
+
+    if (Number.isNaN(date.getTime())) {
+      return '';
+    }
+
+    return new Intl.DateTimeFormat('en-GB', {
+      day: 'numeric',
+      month: 'short',
+      hour: '2-digit',
+      minute: '2-digit',
+    }).format(date);
   }
 
   toggleSidebar(): void {

@@ -181,6 +181,86 @@
           <span> Coordinates: {{ projectData.latitude }}, {{ projectData.longitude }} </span>
         }
       </article>
+
+      <!-- Team Invitations (project managers only) -->
+      @if (canInvite()) {
+        <div class="section-heading team-heading">
+          <h2>Team Invitations</h2>
+
+          <button class="invite-toggle" type="button" (click)="toggleInviteForm()">
+            {{ isInviteFormOpen() ? 'Cancel' : 'Invite Team Member' }}
+          </button>
+        </div>
+
+        <article class="overview-card team-card">
+          @if (isInviteFormOpen()) {
+            <form class="invite-form" [formGroup]="inviteForm" (ngSubmit)="sendInvitation()">
+              <label class="invite-label" for="invite-user">Team member</label>
+
+              <select id="invite-user" class="invite-select" formControlName="userId">
+                <option [ngValue]="null">Select a team member</option>
+
+                @for (user of invitableUsers(); track user.id) {
+                  <option [ngValue]="user.id">
+                    {{ user.firstName }} {{ user.lastName }} - {{ user.email }}
+                  </option>
+                }
+              </select>
+
+              @if (invitableUsers().length === 0) {
+                <p class="invite-hint">There is no team member left to invite to this project.</p>
+              }
+
+              <button
+                class="invite-submit"
+                type="submit"
+                [disabled]="isSendingInvite() || invitableUsers().length === 0"
+              >
+                {{ isSendingInvite() ? 'Sending...' : 'Send Invitation' }}
+              </button>
+            </form>
+          }
+
+          <div aria-live="polite">
+            @if (inviteSuccess()) {
+              <p class="invite-success">{{ inviteSuccess() }}</p>
+            }
+
+            @if (inviteError()) {
+              <p class="invite-error">{{ inviteError() }}</p>
+            }
+          </div>
+
+          @if (isLoadingTeam()) {
+            <p class="invite-hint">Loading invitations...</p>
+          } @else if (teamError()) {
+            <p class="invite-error">{{ teamError() }}</p>
+          } @else if (invitations().length === 0) {
+            <div class="empty-state">No invitations have been sent for this project.</div>
+          } @else {
+            <ul class="invitation-list">
+              @for (invitation of invitations(); track invitation.id) {
+                <li class="invitation-row">
+                  <div class="invitation-person">
+                    <strong>{{ invitation.invitedUserName }}</strong>
+                    <span>{{ invitation.invitedUserEmail }}</span>
+                  </div>
+
+                  <div class="invitation-meta">
+                    <span class="invitation-status" [class]="'status-' + invitation.status">
+                      {{ invitation.status }}
+                    </span>
+
+                    <span class="invitation-date">
+                      {{ formatInvitationDate(invitation.createdAt) }}
+                    </span>
+                  </div>
+                </li>
+              }
+            </ul>
+          }
+        </article>
+      }
     </section>
   }
 </div>
