@@ -14,5 +14,9 @@ export const environment = {
     },
 
     projects: `${API_URL}/projects`,
+
+    notifications: `${API_URL}/notifications`,
+
+    invitations: `${API_URL}/invitations`,
   },
 };

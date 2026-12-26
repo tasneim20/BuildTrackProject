@@ -476,3 +476,150 @@
     }
   }
 }
+
+.team-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.team-card {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.invite-toggle,
+.invite-submit {
+  padding: 8px 15px;
+  border: 1px solid var(--color-blue);
+  border-radius: var(--radius-sm);
+  background: var(--color-blue);
+  color: var(--color-white);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.invite-submit {
+  align-self: flex-start;
+}
+
+.invite-toggle:hover:not(:disabled),
+.invite-submit:hover:not(:disabled) {
+  border-color: var(--color-blue-hover);
+  background: var(--color-blue-hover);
+}
+
+.invite-submit:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.invite-form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--surface-page);
+}
+
+.invite-label {
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.invite-select {
+  width: 100%;
+  max-width: 420px;
+  padding: 9px 10px;
+  border: 1px solid var(--border-navy);
+  border-radius: var(--radius-sm);
+  background: var(--color-white);
+  color: var(--color-navy);
+  font-size: 13px;
+}
+
+.invite-hint,
+.invite-success,
+.invite-error {
+  margin: 0;
+  font-size: 12px;
+}
+
+.invite-hint,
+.invitation-date,
+.invitation-person span {
+  color: var(--color-muted);
+}
+
+.invite-success {
+  color: var(--color-blue);
+  font-weight: 600;
+}
+
+.invite-error {
+  color: var(--color-danger);
+  font-weight: 600;
+}
+
+.invitation-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.invitation-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 11px 0;
+  border-bottom: 1px solid var(--surface-page);
+}
+
+.invitation-row:last-child {
+  border-bottom: none;
+}
+
+.invitation-person {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 13px;
+}
+
+.invitation-meta {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.invitation-date,
+.invitation-person span {
+  font-size: 11px;
+}
+
+.invitation-status {
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.invitation-status.status-PENDING {
+  background: var(--color-accent);
+  color: var(--color-navy);
+}
+
+.invitation-status.status-ACCEPTED {
+  background: var(--color-blue);
+  color: var(--color-white);
+}
+
+.invitation-status.status-DECLINED {
+  background: var(--surface-page);
+  color: var(--color-navy);
+}
