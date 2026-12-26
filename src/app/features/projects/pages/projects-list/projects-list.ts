@@ -55,6 +55,7 @@ export class ProjectsListComponent implements OnInit {
     'image/png',
     'image/gif',
     'image/bmp',
+    'image/webp',
   ];
 
   /** Matches spring.servlet.multipart.max-file-size. */
@@ -240,7 +241,8 @@ export class ProjectsListComponent implements OnInit {
 
     if (wrongType.length > 0) {
       problems.push(
-        `Only JPEG, PNG, GIF and BMP images can be uploaded, so ${wrongType.join(', ')} ` +
+        `Only JPEG, PNG, GIF, BMP and WebP images can be uploaded, so ` +
+          `${wrongType.join(', ')} ` +
           `${wrongType.length === 1 ? 'was' : 'were'} skipped.`,
       );
     }
