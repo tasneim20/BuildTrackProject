@@ -4,6 +4,7 @@
   "scripts": {
     "ng": "ng",
     "start": "ng serve --open",
+    "prebuild": "node scripts/ensure-local-env.mjs",
     "build": "ng build",
     "watch": "ng build --watch --configuration development",
     "pretest": "node scripts/ensure-local-env.mjs",
