@@ -39,25 +39,25 @@ export class DashboardHomeComponent implements OnInit {
   readonly loadError = signal<string | null>(null);
 
   // Statistics
-  statistics: DashboardStatistic[] = [
+  readonly statistics = signal<DashboardStatistic[]>([
     { title: 'Active Projects', value: null, icon: '▣', type: 'gold' },
     { title: 'Tasks in Progress', value: null, icon: '☷', type: 'blue' },
     { title: 'Collaborators', value: null, icon: '♧', type: 'purple' },
     { title: 'Overall Progress', value: null, icon: '↗', type: 'green' },
-  ];
+  ]);
 
   // Projects
-  projects: DashboardProject[] = [];
+  readonly projects = signal<DashboardProject[]>([]);
 
   // Recent Activities
-  activities: Activity[] = [];
+  readonly activities = signal<Activity[]>([]);
 
   // Overall Progress
-  overallProgress: number | null = null;
+  readonly overallProgress = signal<number | null>(null);
 
   // Financial Summary
-  totalIncome: number | null = null;
-  totalExpenses: number | null = null;
+  readonly totalIncome = signal<number | null>(null);
+  readonly totalExpenses = signal<number | null>(null);
 
   ngOnInit(): void {
     this.loadProjects();
@@ -96,19 +96,23 @@ export class DashboardHomeComponent implements OnInit {
       (project) => project.status === 'PLANNING' || project.status === 'IN_PROGRESS',
     );
 
-    this.statistics = this.statistics.map((stat) =>
-      stat.title === 'Active Projects' ? { ...stat, value: activeProjects.length } : stat,
+    this.statistics.update((statistics) =>
+      statistics.map((stat) =>
+        stat.title === 'Active Projects' ? { ...stat, value: activeProjects.length } : stat,
+      ),
     );
   }
 
   private updateProjectsInProgress(projects: Project[]): void {
-    this.projects = projects
-      .filter((project) => project.status === 'PLANNING' || project.status === 'IN_PROGRESS')
-      .map((project) => ({
-        id: project.id,
-        name: project.name,
-        location: project.locationName ?? 'Location not specified',
-        progress: null,
-      }));
+    this.projects.set(
+      projects
+        .filter((project) => project.status === 'PLANNING' || project.status === 'IN_PROGRESS')
+        .map((project) => ({
+          id: project.id,
+          name: project.name,
+          location: project.locationName ?? 'Location not specified',
+          progress: null,
+        })),
+    );
   }
 }

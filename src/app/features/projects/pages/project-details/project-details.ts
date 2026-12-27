@@ -1,4 +1,11 @@
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  OnInit,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ProjectService } from '../../../../core/projects/project.service';
@@ -13,6 +20,7 @@ import { DecimalPipe, DatePipe } from '@angular/common';
   imports: [DecimalPipe, DatePipe, ReactiveFormsModule],
   templateUrl: './project-details.html',
   styleUrl: './project-details.scss',
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ProjectDetailsComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
@@ -22,9 +30,9 @@ export class ProjectDetailsComponent implements OnInit {
   private readonly invitationService = inject(InvitationService);
   private readonly fb = inject(FormBuilder);
 
-  project = signal<Project | null>(null);
-  isLoading = signal(true);
-  errorMessage = signal('');
+  readonly project = signal<Project | null>(null);
+  readonly isLoading = signal(true);
+  readonly errorMessage = signal('');
 
   // Only a project manager may send invitations, so the whole team panel is
   // hidden for everyone else.
