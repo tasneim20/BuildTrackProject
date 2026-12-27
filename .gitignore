@@ -53,3 +53,7 @@ Thumbs.db
 /playwright-report
 /blob-report
 /playwright/.cache
+
+# Local tooling config
+/.claude/
+/CLAUDE.md

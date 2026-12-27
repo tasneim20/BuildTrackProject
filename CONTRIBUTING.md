@@ -1,4 +1,4 @@
-# BuildTrack
+# Contributing to BuildTrack
 
 Angular 22 single-page app for construction project management (projects, images, members,
 dashboard). It talks to a Spring Boot backend at `http://localhost:8080/api` using
