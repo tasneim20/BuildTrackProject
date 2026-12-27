@@ -3,8 +3,9 @@
 ### Construction Project Management System
 
 [![CI](https://github.com/tasneim20/BuildTrakProject/actions/workflows/ci.yml/badge.svg)](https://github.com/tasneim20/BuildTrakProject/actions/workflows/ci.yml)
-[![Tests](https://img.shields.io/badge/tests-232_passing-brightgreen?style=flat)](#testing)
 [![Angular](https://img.shields.io/badge/Angular-22-dd0031)](https://angular.dev)
+
+**232 automated tests** — 208 unit and component, 24 end-to-end. [See Testing](#testing).
 
 ![BuildTrack Dashboard](dashboard.png)
 A web-based construction project management system designed to organize construction operations, monitor project progress, and improve project coordination.
