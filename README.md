@@ -2,7 +2,7 @@
 # BuildTrack
 ### Construction Project Management System
 
-[![CI](https://github.com/tasneim20/BuildTrakProject/actions/workflows/ci.yml/badge.svg)](https://github.com/tasneim20/BuildTrakProject/actions/workflows/ci.yml)
+[![CI](https://github.com/tasneim20/BuildTrackProject/actions/workflows/ci.yml/badge.svg)](https://github.com/tasneim20/BuildTrackProject/actions/workflows/ci.yml)
 [![Angular](https://img.shields.io/badge/Angular-22-dd0031)](https://angular.dev)
 
 **232 automated tests** — 208 unit and component, 24 end-to-end. [See Testing](#testing).
@@ -65,7 +65,7 @@ The system helps project managers monitor project performance, organize daily op
 ## Project Structure
 
 ```text
-BuildTrakProject/
+BuildTrackProject/
 ├── .github/
 │   └── workflows/
 │       └── ci.yml              Build, unit tests and end-to-end tests
@@ -100,13 +100,13 @@ BuildTrakProject/
 1. Clone the repository:
 
 ```bash
-git clone https://github.com/tasneim20/BuildTrakProject.git
+git clone https://github.com/tasneim20/BuildTrackProject.git
 ```
 
 2. Navigate to the project directory:
 
 ```bash
-cd BuildTrakProject
+cd BuildTrackProject
 ```
 
 3. Install dependencies:
